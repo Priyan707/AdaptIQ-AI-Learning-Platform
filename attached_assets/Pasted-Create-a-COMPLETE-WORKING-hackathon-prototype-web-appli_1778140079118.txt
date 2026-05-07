@@ -1,0 +1,287 @@
+Create a COMPLETE WORKING hackathon prototype web application called:
+
+“AdaptIQ – Intelligent Adaptive Learning Engine”
+
+IMPORTANT:
+This must be a REAL WORKING full-stack application inside Replit.
+
+==================================================
+MAIN REQUIREMENTS
+==================================================
+
+Create a full hackathon prototype called AdaptIQ.
+
+Requirements:
+- React frontend
+- FastAPI backend
+- Backend running on port 8000
+- Frontend connected to backend using fetch()
+- Quiz system
+- Quiz analysis
+- Weak topic detection
+- Report dashboard
+- AI chatbot page
+- Use dummy JSON data
+- Add CORS middleware
+- Ensure frontend and backend communicate correctly
+- Start backend automatically
+- Make everything runnable inside Replit
+
+==================================================
+PROJECT GOAL
+==================================================
+
+Build an AI-powered adaptive learning platform for B.Tech students.
+
+The system should:
+1. Conduct quizzes
+2. Analyze student performance
+3. Detect weak areas
+4. Generate reports
+5. Adapt question difficulty
+6. Provide AI explanations
+
+Subjects:
+- Calculus
+- Algebra
+- Data Science / AI Basics
+
+==================================================
+TECH STACK
+==================================================
+
+Frontend:
+- React.js
+- Tailwind CSS
+- Chart.js
+
+Backend:
+- FastAPI
+- Python
+
+Communication:
+- Use fetch() API calls
+
+Hosting:
+- Everything must run properly inside Replit
+
+==================================================
+IMPORTANT
+==================================================
+
+DO NOT create only UI screens.
+
+This must include:
+- Working backend
+- Real API endpoints
+- Frontend-backend communication
+- JSON request/response handling
+- Quiz analysis logic
+- Dashboard visualization
+
+==================================================
+BACKEND REQUIREMENTS
+==================================================
+
+Create FastAPI backend with these routes:
+
+1. POST /analyze
+- Accept quiz answers
+- Compare with correct answers
+- Calculate score
+- Analyze topic performance
+- Detect weak areas
+- Return JSON report
+
+2. POST /ask-ai
+- Accept student doubt/question
+- Return AI explanation response
+- Use dummy/mock AI response if needed
+
+==================================================
+QUIZ LOGIC
+==================================================
+
+Use dummy quiz questions.
+
+Topics:
+- Calculus
+- Algebra
+- AI Basics
+
+Each question should belong to a topic.
+
+Example:
+Question 1 → Calculus
+Question 2 → Algebra
+
+==================================================
+ANALYSIS LOGIC
+==================================================
+
+Topic Performance Rules:
+
+If score < 40%
+→ Weak
+
+If score between 40% and 70%
+→ Average
+
+If score > 70%
+→ Strong
+
+==================================================
+ADAPTIVE DIFFICULTY LOGIC
+==================================================
+
+Low score:
+→ Easy questions
+
+Medium score:
+→ Medium questions
+
+High score:
+→ Hard questions
+
+==================================================
+EXAMPLE RESPONSE
+==================================================
+
+{
+  "total_score": 7,
+  "overall_level": "Average",
+  "report": {
+    "Calculus": {
+      "percentage": 40,
+      "level": "Weak"
+    },
+    "Algebra": {
+      "percentage": 80,
+      "level": "Strong"
+    }
+  },
+  "recommended_topics": [
+    "Practice derivatives",
+    "Revise integration"
+  ]
+}
+
+==================================================
+FRONTEND PAGES
+==================================================
+
+Create these pages:
+
+1. Login Page
+2. Dashboard Page
+3. Quiz Page
+4. Report Page
+5. AI Chatbot Page
+
+==================================================
+QUIZ PAGE
+==================================================
+
+Features:
+- Display MCQ questions
+- Allow selecting answers
+- Submit answers to backend
+- Receive analysis report
+- Navigate to report page
+
+==================================================
+REPORT PAGE
+==================================================
+
+Display:
+- Total score
+- Weak topics
+- Strong topics
+- Progress bars
+- Pie chart
+- Recommendations
+
+Use Chart.js.
+
+==================================================
+AI CHATBOT PAGE
+==================================================
+
+Create chatbot interface.
+
+Flow:
+Student asks:
+“Explain derivatives simply”
+
+Backend responds:
+“A derivative measures how fast something changes.”
+
+Display modern chat bubbles.
+
+==================================================
+UI DESIGN
+==================================================
+
+Create a modern hackathon-style UI.
+
+Theme:
+- Dark blue AI theme
+- Glassmorphism cards
+- Gradient backgrounds
+- Modern dashboard
+- Responsive layout
+
+==================================================
+DUMMY DATA ONLY
+==================================================
+
+Do NOT use:
+- Firebase
+- MongoDB
+- Real authentication
+
+Use:
+- Python dictionaries
+- JSON data
+
+==================================================
+IMPORTANT REPLIT REQUIREMENTS
+==================================================
+
+1. Automatically install dependencies
+2. Automatically start FastAPI backend
+3. Automatically start React frontend
+4. Ensure no port conflicts
+5. Ensure frontend successfully connects to backend
+6. Fix all localhost issues
+7. Use correct proxy configuration if needed
+
+==================================================
+SETUP
+==================================================
+
+Backend:
+- Use FastAPI
+- Use Uvicorn
+- Add CORS middleware
+
+Frontend:
+- Use React
+- Use fetch() for API calls
+
+==================================================
+FINAL GOAL
+==================================================
+
+The final result must be a COMPLETE WORKING DEMO where:
+
+- Student logs in
+- Takes quiz
+- Backend analyzes answers
+- Weak topics detected
+- Dashboard shown
+- Charts displayed
+- AI chatbot responds
+- Frontend and backend communicate successfully
+
+Everything must run correctly inside Replit without manual fixing.

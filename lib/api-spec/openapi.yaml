@@ -3,20 +3,27 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: AdaptIQ Adaptive Learning Engine API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: quiz
+    description: Quiz operations
+  - name: analysis
+    description: Analysis and reporting
+  - name: ai
+    description: AI chatbot operations
+  - name: dashboard
+    description: Dashboard summaries
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +31,100 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /quiz/questions:
+    get:
+      operationId: getQuizQuestions
+      tags: [quiz]
+      summary: Get quiz questions (optionally filtered by difficulty)
+      parameters:
+        - name: difficulty
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [easy, medium, hard]
+        - name: subject
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of quiz questions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/QuizQuestion"
+
+  /quiz/analyze:
+    post:
+      operationId: analyzeQuiz
+      tags: [analysis]
+      summary: Submit quiz answers and get analysis report
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuizSubmission"
+      responses:
+        "200":
+          description: Analysis report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalysisReport"
+
+  /ai/chat:
+    post:
+      operationId: askAi
+      tags: [ai]
+      summary: Ask the AI tutor a question
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChatRequest"
+      responses:
+        "200":
+          description: AI response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatResponse"
+
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Get overall dashboard summary stats
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  /reports/history:
+    get:
+      operationId: getReportHistory
+      tags: [analysis]
+      summary: Get history of past quiz attempts
+      responses:
+        "200":
+          description: List of past reports
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ReportHistoryItem"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +135,229 @@ components:
       required:
         - status
 
+    QuizQuestion:
+      type: object
+      properties:
+        id:
+          type: string
+        topic:
+          type: string
+        subject:
+          type: string
+        difficulty:
+          type: string
+          enum: [easy, medium, hard]
+        question:
+          type: string
+        options:
+          type: array
+          items:
+            type: string
+        correctAnswer:
+          type: integer
+      required:
+        - id
+        - topic
+        - subject
+        - difficulty
+        - question
+        - options
+        - correctAnswer
+
+    QuizSubmission:
+      type: object
+      properties:
+        answers:
+          type: array
+          items:
+            $ref: "#/components/schemas/QuizAnswer"
+        studentName:
+          type: string
+      required:
+        - answers
+
+    QuizAnswer:
+      type: object
+      properties:
+        questionId:
+          type: string
+        selectedAnswer:
+          type: integer
+      required:
+        - questionId
+        - selectedAnswer
+
+    TopicResult:
+      type: object
+      properties:
+        percentage:
+          type: number
+        level:
+          type: string
+          enum: [Weak, Average, Strong]
+        correct:
+          type: integer
+        total:
+          type: integer
+      required:
+        - percentage
+        - level
+        - correct
+        - total
+
+    AnalysisReport:
+      type: object
+      properties:
+        totalScore:
+          type: integer
+        totalQuestions:
+          type: integer
+        overallPercentage:
+          type: number
+        overallLevel:
+          type: string
+          enum: [Weak, Average, Strong]
+        reportByTopic:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/TopicResult"
+        weakTopics:
+          type: array
+          items:
+            type: string
+        strongTopics:
+          type: array
+          items:
+            type: string
+        recommendations:
+          type: array
+          items:
+            type: string
+        recommendedDifficulty:
+          type: string
+          enum: [easy, medium, hard]
+        attemptedAt:
+          type: string
+          format: date-time
+      required:
+        - totalScore
+        - totalQuestions
+        - overallPercentage
+        - overallLevel
+        - reportByTopic
+        - weakTopics
+        - strongTopics
+        - recommendations
+        - recommendedDifficulty
+        - attemptedAt
+
+    ChatRequest:
+      type: object
+      properties:
+        message:
+          type: string
+        context:
+          type: string
+      required:
+        - message
+
+    ChatResponse:
+      type: object
+      properties:
+        reply:
+          type: string
+        topic:
+          type: string
+      required:
+        - reply
+
+    DashboardSummary:
+      type: object
+      properties:
+        totalAttempts:
+          type: integer
+        averageScore:
+          type: number
+        strongSubjects:
+          type: array
+          items:
+            type: string
+        weakSubjects:
+          type: array
+          items:
+            type: string
+        recentActivity:
+          type: array
+          items:
+            $ref: "#/components/schemas/RecentActivityItem"
+        subjectBreakdown:
+          type: array
+          items:
+            $ref: "#/components/schemas/SubjectBreakdown"
+      required:
+        - totalAttempts
+        - averageScore
+        - strongSubjects
+        - weakSubjects
+        - recentActivity
+        - subjectBreakdown
+
+    RecentActivityItem:
+      type: object
+      properties:
+        label:
+          type: string
+        score:
+          type: number
+        level:
+          type: string
+        date:
+          type: string
+      required:
+        - label
+        - score
+        - level
+        - date
+
+    SubjectBreakdown:
+      type: object
+      properties:
+        subject:
+          type: string
+        avgScore:
+          type: number
+        attempts:
+          type: integer
+      required:
+        - subject
+        - avgScore
+        - attempts
+
+    ReportHistoryItem:
+      type: object
+      properties:
+        id:
+          type: string
+        attemptedAt:
+          type: string
+          format: date-time
+        totalScore:
+          type: integer
+        totalQuestions:
+          type: integer
+        overallPercentage:
+          type: number
+        overallLevel:
+          type: string
+        weakTopics:
+          type: array
+          items:
+            type: string
+      required:
+        - id
+        - attemptedAt
+        - totalScore
+        - totalQuestions
+        - overallPercentage
+        - overallLevel
+        - weakTopics
