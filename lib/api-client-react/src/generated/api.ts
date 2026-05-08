@@ -119,7 +119,7 @@ export function useHealthCheck<
 }
 
 /**
- * @summary Get quiz questions (optionally filtered by difficulty)
+ * @summary Get quiz questions (optionally filtered by difficulty, subject, topic)
  */
 export const getGetQuizQuestionsUrl = (params?: GetQuizQuestionsParams) => {
   const normalizedParams = new URLSearchParams();
@@ -189,7 +189,7 @@ export type GetQuizQuestionsQueryResult = NonNullable<
 export type GetQuizQuestionsQueryError = ErrorType<unknown>;
 
 /**
- * @summary Get quiz questions (optionally filtered by difficulty)
+ * @summary Get quiz questions (optionally filtered by difficulty, subject, topic)
  */
 
 export function useGetQuizQuestions<

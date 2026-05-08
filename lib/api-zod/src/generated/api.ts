@@ -15,11 +15,12 @@ export const HealthCheckResponse = zod.object({
 });
 
 /**
- * @summary Get quiz questions (optionally filtered by difficulty)
+ * @summary Get quiz questions (optionally filtered by difficulty, subject, topic)
  */
 export const GetQuizQuestionsQueryParams = zod.object({
   difficulty: zod.enum(["easy", "medium", "hard"]).optional(),
   subject: zod.coerce.string().optional(),
+  topic: zod.coerce.string().optional(),
 });
 
 export const GetQuizQuestionsResponseItem = zod.object({
@@ -64,6 +65,7 @@ export const AnalyzeQuizResponse = zod.object({
   strongTopics: zod.array(zod.string()),
   recommendations: zod.array(zod.string()),
   recommendedDifficulty: zod.enum(["easy", "medium", "hard"]),
+  aiInsight: zod.string().optional(),
   attemptedAt: zod.coerce.date(),
 });
 

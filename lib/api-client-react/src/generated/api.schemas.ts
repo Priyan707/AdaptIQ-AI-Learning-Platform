@@ -84,6 +84,7 @@ export interface AnalysisReport {
   strongTopics: string[];
   recommendations: string[];
   recommendedDifficulty: AnalysisReportRecommendedDifficulty;
+  aiInsight?: string;
   attemptedAt: string;
 }
 
@@ -174,6 +175,7 @@ export interface GeminiError {
 export type GetQuizQuestionsParams = {
   difficulty?: GetQuizQuestionsDifficulty;
   subject?: string;
+  topic?: string;
 };
 
 export type GetQuizQuestionsDifficulty =

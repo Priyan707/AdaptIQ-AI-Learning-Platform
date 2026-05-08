@@ -38,7 +38,7 @@ paths:
     get:
       operationId: getQuizQuestions
       tags: [quiz]
-      summary: Get quiz questions (optionally filtered by difficulty)
+      summary: Get quiz questions (optionally filtered by difficulty, subject, topic)
       parameters:
         - name: difficulty
           in: query
@@ -47,6 +47,11 @@ paths:
             type: string
             enum: [easy, medium, hard]
         - name: subject
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: topic
           in: query
           required: false
           schema:
@@ -354,6 +359,8 @@ components:
         recommendedDifficulty:
           type: string
           enum: [easy, medium, hard]
+        aiInsight:
+          type: string
         attemptedAt:
           type: string
           format: date-time
