@@ -8,24 +8,15 @@ import {
   getListGeminiMessagesQueryKey,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
-  BrainCircuit,
-  Send,
-  User,
-  Plus,
-  Trash2,
-  Mic,
-  MicOff,
-  Copy,
-  Check,
-  MessageSquare,
+  BrainCircuit, Send, User, Plus, Trash2, Mic, MicOff, Copy, Check, MessageSquare, Sparkles,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { motion, AnimatePresence } from "framer-motion";
 
 interface Message {
   id: string;
@@ -41,6 +32,85 @@ const SUGGESTED_PROMPTS = [
   "What is overfitting and how to fix it?",
   "Explain integration with an example",
 ];
+
+// ── Dot typing indicator ────────────────────────────────────────────────────
+function TypingDots() {
+  return (
+    <div className="flex items-center gap-1.5 px-4 py-3">
+      {[0, 1, 2].map((i) => (
+        <motion.div
+          key={i}
+          className="w-2 h-2 rounded-full bg-primary/70"
+          animate={{ y: [0, -5, 0], opacity: [0.4, 1, 0.4] }}
+          transition={{ duration: 0.8, repeat: Infinity, delay: i * 0.15 }}
+        />
+      ))}
+    </div>
+  );
+}
+
+// ── Single message bubble ───────────────────────────────────────────────────
+function MessageBubble({
+  msg,
+  onCopy,
+  copiedId,
+}: {
+  msg: Message;
+  onCopy: (id: string, content: string) => void;
+  copiedId: string | null;
+}) {
+  const isUser = msg.role === "user";
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 10, x: isUser ? 10 : -10 }}
+      animate={{ opacity: 1, y: 0, x: 0 }}
+      transition={{ duration: 0.3, ease: "easeOut" }}
+      className={`flex gap-3 group ${isUser ? "justify-end" : "justify-start"}`}
+      data-testid={`message-${msg.id}`}
+    >
+      {!isUser && (
+        <div className="relative shrink-0 mt-1">
+          <div className="w-8 h-8 rounded-xl bg-primary/15 border border-primary/30 flex items-center justify-center text-primary">
+            <BrainCircuit className="h-4 w-4" />
+          </div>
+          <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-emerald-400 rounded-full border-2 border-background" />
+        </div>
+      )}
+
+      <div className={`flex flex-col gap-1 max-w-[75%] ${isUser ? "items-end" : "items-start"}`}>
+        <div
+          className={`px-4 py-3 rounded-2xl text-sm leading-relaxed whitespace-pre-wrap ${
+            isUser
+              ? "bg-gradient-to-br from-primary to-violet-500 text-white rounded-tr-sm shadow-[0_4px_20px_rgba(0,191,255,0.2)]"
+              : "bg-white/5 border border-white/10 text-gray-200 rounded-tl-sm backdrop-blur-sm"
+          }`}
+        >
+          {msg.content}
+        </div>
+
+        {!isUser && (
+          <button
+            onClick={() => onCopy(msg.id, msg.content)}
+            className="flex items-center gap-1 text-xs text-muted-foreground hover:text-white opacity-0 group-hover:opacity-100 transition-all duration-200 px-1 py-0.5 rounded hover:bg-white/5"
+            data-testid={`button-copy-${msg.id}`}
+          >
+            {copiedId === msg.id ? (
+              <><Check className="h-3 w-3 text-emerald-400" /><span className="text-emerald-400">Copied</span></>
+            ) : (
+              <><Copy className="h-3 w-3" /> Copy</>
+            )}
+          </button>
+        )}
+      </div>
+
+      {isUser && (
+        <div className="w-8 h-8 rounded-xl bg-violet-500/15 border border-violet-500/20 flex items-center justify-center shrink-0 text-violet-300 mt-1">
+          <User className="h-4 w-4" />
+        </div>
+      )}
+    </motion.div>
+  );
+}
 
 export default function Chat() {
   const { toast } = useToast();
@@ -67,7 +137,6 @@ export default function Chat() {
     },
   });
 
-  // Sync remote messages into local state
   useEffect(() => {
     if (messages.data) {
       setLocalMessages(
@@ -85,6 +154,15 @@ export default function Chat() {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [localMessages, streamingContent]);
+
+  // Pre-fill from report context
+  useEffect(() => {
+    const ctx = localStorage.getItem("adaptiq_chat_context");
+    if (ctx) {
+      setInput(ctx);
+      localStorage.removeItem("adaptiq_chat_context");
+    }
+  }, []);
 
   const handleNewConversation = async () => {
     const title = `Session ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
@@ -122,19 +200,12 @@ export default function Chat() {
       if (!content || isStreaming) return;
 
       if (!activeConvId) {
-        toast({
-          title: "No conversation selected",
-          description: "Create a new conversation first.",
-          variant: "destructive",
-        });
+        toast({ title: "No conversation selected", description: "Create a new session first.", variant: "destructive" });
         return;
       }
 
       setInput("");
-      setLocalMessages((prev) => [
-        ...prev,
-        { id: Date.now().toString(), role: "user", content },
-      ]);
+      setLocalMessages((prev) => [...prev, { id: Date.now().toString(), role: "user", content }]);
       setStreamingContent("");
       setIsStreaming(true);
 
@@ -149,9 +220,7 @@ export default function Chat() {
           }
         );
 
-        if (!response.ok || !response.body) {
-          throw new Error("Stream failed");
-        }
+        if (!response.ok || !response.body) throw new Error("Stream failed");
 
         const reader = response.body.getReader();
         const decoder = new TextDecoder();
@@ -160,44 +229,23 @@ export default function Chat() {
         while (true) {
           const { done, value } = await reader.read();
           if (done) break;
-
           const chunk = decoder.decode(value, { stream: true });
-          const lines = chunk.split("\n");
-
-          for (const line of lines) {
+          for (const line of chunk.split("\n")) {
             if (!line.startsWith("data: ")) continue;
             try {
               const data = JSON.parse(line.slice(6));
-              if (data.content) {
-                accumulated += data.content;
-                setStreamingContent(accumulated);
-              }
+              if (data.content) { accumulated += data.content; setStreamingContent(accumulated); }
               if (data.done || data.error) {
                 if (data.error) throw new Error(data.error);
-                setLocalMessages((prev) => [
-                  ...prev,
-                  {
-                    id: Date.now().toString(),
-                    role: "assistant",
-                    content: accumulated,
-                  },
-                ]);
+                setLocalMessages((prev) => [...prev, { id: Date.now().toString(), role: "assistant", content: accumulated }]);
                 setStreamingContent("");
-                queryClient.invalidateQueries({
-                  queryKey: getListGeminiMessagesQueryKey(activeConvId),
-                });
+                queryClient.invalidateQueries({ queryKey: getListGeminiMessagesQueryKey(activeConvId) });
               }
-            } catch {
-              // skip malformed lines
-            }
+            } catch { /* skip malformed */ }
           }
         }
       } catch (err) {
-        toast({
-          title: "AI Tutor error",
-          description: err instanceof Error ? err.message : "Something went wrong",
-          variant: "destructive",
-        });
+        toast({ title: "AI Tutor error", description: err instanceof Error ? err.message : "Something went wrong", variant: "destructive" });
         setStreamingContent("");
       } finally {
         setIsStreaming(false);
@@ -218,11 +266,7 @@ export default function Chat() {
       toast({ title: "Voice not supported", description: "Use Chrome for voice input.", variant: "destructive" });
       return;
     }
-    if (isListening) {
-      recognitionRef.current?.stop();
-      setIsListening(false);
-      return;
-    }
+    if (isListening) { recognitionRef.current?.stop(); setIsListening(false); return; }
     const w = window as any;
     const SpeechRecognition = w.SpeechRecognition || w.webkitSpeechRecognition;
     if (!SpeechRecognition) return;
@@ -230,11 +274,7 @@ export default function Chat() {
     recognition.lang = "en-US";
     recognition.continuous = false;
     recognition.interimResults = false;
-    recognition.onresult = (e: any) => {
-      const transcript = e.results[0][0].transcript;
-      setInput(transcript);
-      setIsListening(false);
-    };
+    recognition.onresult = (e: any) => { setInput(e.results[0][0].transcript); setIsListening(false); };
     recognition.onerror = () => setIsListening(false);
     recognition.onend = () => setIsListening(false);
     recognitionRef.current = recognition;
@@ -242,263 +282,261 @@ export default function Chat() {
     setIsListening(true);
   };
 
-  const displayMessages = localMessages;
   const showStreaming = isStreaming && streamingContent;
+  const showThinking = isStreaming && !streamingContent;
 
   return (
-    <div className="h-[calc(100vh-8rem)] flex gap-4 max-w-7xl mx-auto w-full">
-      {/* Sidebar — conversation list */}
-      <div className="w-64 shrink-0 flex flex-col gap-2">
-        <Button
+    <div className="h-[calc(100vh-8rem)] flex gap-3 max-w-7xl mx-auto w-full">
+
+      {/* ── Conversation sidebar ─────────────────────────────────────── */}
+      <div className="w-60 shrink-0 flex flex-col gap-2">
+        <motion.button
+          whileHover={{ scale: 1.02 }}
+          whileTap={{ scale: 0.98 }}
           onClick={handleNewConversation}
           disabled={createConv.isPending}
-          className="w-full gap-2"
+          className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-gradient-to-r from-primary to-violet-500 text-white text-sm font-semibold shadow-[0_0_20px_rgba(0,191,255,0.2)] hover:shadow-[0_0_30px_rgba(0,191,255,0.35)] transition-shadow disabled:opacity-50"
           data-testid="button-new-conversation"
         >
           <Plus className="h-4 w-4" />
           New Session
-        </Button>
+        </motion.button>
 
-        <Card className="flex-1 bg-card/40 border-white/10 backdrop-blur-md overflow-hidden">
+        <div className="flex-1 rounded-2xl border border-white/5 bg-black/30 backdrop-blur-xl overflow-hidden">
           <ScrollArea className="h-full p-2">
             {conversations.isLoading && (
               <div className="space-y-2 p-2">
-                {[1, 2, 3].map((i) => (
-                  <Skeleton key={i} className="h-10 w-full rounded-lg bg-white/5" />
-                ))}
+                {[1, 2, 3].map((i) => <Skeleton key={i} className="h-10 w-full rounded-xl bg-white/5" />)}
               </div>
             )}
             {!conversations.isLoading && (!conversations.data || conversations.data.length === 0) && (
-              <div className="text-center text-muted-foreground text-sm py-8 px-2">
-                No sessions yet. Create one to start.
+              <div className="text-center text-muted-foreground text-xs py-10 px-3 space-y-2">
+                <MessageSquare className="h-6 w-6 mx-auto opacity-30" />
+                <p>No sessions yet</p>
               </div>
             )}
-            <div className="space-y-1">
-              {conversations.data?.map((conv) => (
-                <div
-                  key={conv.id}
-                  className={`group flex items-center gap-2 rounded-lg px-3 py-2 cursor-pointer transition-colors ${
-                    activeConvId === conv.id
-                      ? "bg-primary/20 border border-primary/30 text-white"
-                      : "hover:bg-white/5 text-muted-foreground hover:text-white"
-                  }`}
-                  onClick={() => {
-                    setActiveConvId(conv.id);
-                    setStreamingContent("");
-                  }}
-                  data-testid={`conv-item-${conv.id}`}
-                >
-                  <MessageSquare className="h-4 w-4 shrink-0" />
-                  <span className="flex-1 text-sm truncate">{conv.title}</span>
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleDeleteConversation(conv.id);
-                    }}
-                    className="opacity-0 group-hover:opacity-100 text-red-400 hover:text-red-300 transition-opacity"
-                    data-testid={`button-delete-conv-${conv.id}`}
+            <AnimatePresence>
+              {conversations.data?.map((conv, i) => {
+                const isActive = activeConvId === conv.id;
+                return (
+                  <motion.div
+                    key={conv.id}
+                    initial={{ opacity: 0, x: -10 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -10 }}
+                    transition={{ delay: i * 0.04 }}
+                    className={`group flex items-center gap-2 rounded-xl px-3 py-2.5 cursor-pointer transition-all duration-200 mb-1 ${
+                      isActive
+                        ? "bg-primary/15 border border-primary/25 text-white"
+                        : "hover:bg-white/5 text-muted-foreground hover:text-white border border-transparent"
+                    }`}
+                    onClick={() => { setActiveConvId(conv.id); setStreamingContent(""); }}
+                    data-testid={`conv-item-${conv.id}`}
                   >
-                    <Trash2 className="h-3 w-3" />
-                  </button>
-                </div>
-              ))}
-            </div>
+                    <MessageSquare className={`h-3.5 w-3.5 shrink-0 ${isActive ? "text-primary" : ""}`} />
+                    <span className="flex-1 text-xs truncate font-medium">{conv.title}</span>
+                    <button
+                      onClick={(e) => { e.stopPropagation(); handleDeleteConversation(conv.id); }}
+                      className="opacity-0 group-hover:opacity-100 text-red-400/70 hover:text-red-400 transition-all p-0.5 rounded hover:bg-red-400/10"
+                      data-testid={`button-delete-conv-${conv.id}`}
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </button>
+                  </motion.div>
+                );
+              })}
+            </AnimatePresence>
           </ScrollArea>
-        </Card>
+        </div>
       </div>
 
-      {/* Main chat area */}
-      <div className="flex-1 flex flex-col min-w-0">
-        <div className="mb-4">
-          <h1 className="text-3xl font-bold tracking-tight text-white">AI Tutor</h1>
-          <p className="text-muted-foreground mt-1">
-            Powered by Gemini — your personal adaptive learning assistant.
-          </p>
+      {/* ── Main chat panel ──────────────────────────────────────────── */}
+      <div className="flex-1 flex flex-col min-w-0 rounded-2xl border border-white/5 bg-black/30 backdrop-blur-xl overflow-hidden">
+
+        {/* Header */}
+        <div className="flex items-center gap-3 px-5 py-3.5 border-b border-white/5 bg-black/20">
+          <div className="relative">
+            <div className="w-9 h-9 rounded-xl bg-primary/15 border border-primary/30 flex items-center justify-center text-primary">
+              <BrainCircuit className="h-5 w-5" />
+            </div>
+            <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-emerald-400 rounded-full border-2 border-background shadow-[0_0_6px_rgba(52,211,153,0.7)]" />
+          </div>
+          <div>
+            <p className="text-sm font-bold text-white leading-tight">AI Tutor</p>
+            <p className="text-[10px] text-emerald-400 font-medium">
+              {isStreaming ? "Thinking..." : "Online · Powered by Gemini"}
+            </p>
+          </div>
+          <div className="ml-auto flex items-center gap-1.5">
+            <Sparkles className="h-3.5 w-3.5 text-primary/50" />
+            <span className="text-xs text-muted-foreground">gemini-2.5-flash</span>
+          </div>
         </div>
 
-        <Card className="flex-1 flex flex-col bg-card/40 border-white/10 backdrop-blur-md overflow-hidden">
-          {!activeConvId ? (
-            <div className="flex-1 flex flex-col items-center justify-center p-8 gap-6">
-              <div className="w-16 h-16 rounded-2xl bg-primary/20 border border-primary/30 flex items-center justify-center">
-                <BrainCircuit className="h-8 w-8 text-primary" />
+        {/* Body */}
+        {!activeConvId ? (
+          /* ── No session selected ── */
+          <div className="flex-1 flex flex-col items-center justify-center p-8 gap-6">
+            <div className="relative">
+              <div className="w-20 h-20 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center">
+                <BrainCircuit className="h-10 w-10 text-primary" />
               </div>
-              <div className="text-center">
-                <h2 className="text-xl font-semibold text-white mb-2">Start a Session</h2>
-                <p className="text-muted-foreground text-sm max-w-xs">
-                  Create a new session to chat with your AI tutor. Each session remembers your conversation.
-                </p>
-              </div>
-              <div className="grid grid-cols-2 gap-2 w-full max-w-md">
-                {SUGGESTED_PROMPTS.slice(0, 4).map((prompt) => (
-                  <button
-                    key={prompt}
-                    onClick={async () => {
-                      const title = `Session ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
-                      createConv.mutate(
-                        { data: { title } },
-                        {
-                          onSuccess: (conv) => {
-                            queryClient.invalidateQueries({ queryKey: getListGeminiConversationsQueryKey() });
-                            setActiveConvId(conv.id);
-                            setLocalMessages([]);
-                            setTimeout(() => handleSend(prompt), 100);
-                          },
-                        }
-                      );
-                    }}
-                    className="text-left px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-sm text-muted-foreground hover:text-white hover:border-primary/40 hover:bg-primary/10 transition-all"
-                    data-testid={`suggested-prompt-${prompt.slice(0, 10)}`}
-                  >
-                    {prompt}
-                  </button>
-                ))}
-              </div>
+              <div className="absolute inset-0 rounded-2xl bg-primary/5 blur-xl" />
             </div>
-          ) : (
-            <>
-              {/* Messages */}
-              <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-4">
-                {messages.isLoading && (
-                  <div className="space-y-4">
-                    {[1, 2].map((i) => (
-                      <Skeleton key={i} className="h-16 w-3/4 rounded-2xl bg-white/5" />
-                    ))}
-                  </div>
-                )}
-                {displayMessages.map((msg) => (
-                  <div
-                    key={msg.id}
-                    className={`flex gap-3 group ${msg.role === "user" ? "justify-end" : "justify-start"}`}
-                    data-testid={`message-${msg.id}`}
-                  >
-                    {msg.role === "assistant" && (
-                      <div className="w-8 h-8 rounded-lg bg-primary/20 flex items-center justify-center shrink-0 border border-primary/30 text-primary mt-1">
-                        <BrainCircuit className="h-4 w-4" />
-                      </div>
-                    )}
-                    <div className="flex flex-col gap-1 max-w-[75%]">
-                      <div
-                        className={`px-4 py-3 rounded-2xl text-sm leading-relaxed whitespace-pre-wrap ${
-                          msg.role === "user"
-                            ? "bg-primary text-primary-foreground rounded-tr-sm"
-                            : "bg-white/5 border border-white/10 text-gray-200 rounded-tl-sm"
-                        }`}
-                      >
-                        {msg.content}
-                      </div>
-                      {msg.role === "assistant" && (
-                        <button
-                          onClick={() => handleCopy(msg.id, msg.content)}
-                          className="self-start flex items-center gap-1 text-xs text-muted-foreground hover:text-white opacity-0 group-hover:opacity-100 transition-opacity px-1"
-                          data-testid={`button-copy-${msg.id}`}
-                        >
-                          {copiedId === msg.id ? (
-                            <><Check className="h-3 w-3" /> Copied</>
-                          ) : (
-                            <><Copy className="h-3 w-3" /> Copy</>
-                          )}
-                        </button>
-                      )}
-                    </div>
-                    {msg.role === "user" && (
-                      <div className="w-8 h-8 rounded-lg bg-secondary flex items-center justify-center shrink-0 border border-white/10 text-muted-foreground mt-1">
-                        <User className="h-4 w-4" />
-                      </div>
-                    )}
-                  </div>
-                ))}
-
-                {/* Streaming response */}
-                {showStreaming && (
-                  <div className="flex gap-3 justify-start">
-                    <div className="w-8 h-8 rounded-lg bg-primary/20 flex items-center justify-center shrink-0 border border-primary/30 text-primary mt-1">
-                      <BrainCircuit className="h-4 w-4" />
-                    </div>
-                    <div className="px-4 py-3 rounded-2xl rounded-tl-sm bg-white/5 border border-white/10 text-gray-200 text-sm leading-relaxed max-w-[75%] whitespace-pre-wrap">
-                      {streamingContent}
-                      <span className="inline-block w-1.5 h-4 bg-primary/70 ml-0.5 animate-pulse rounded-sm" />
-                    </div>
-                  </div>
-                )}
-
-                {/* Thinking indicator */}
-                {isStreaming && !streamingContent && (
-                  <div className="flex gap-3 justify-start">
-                    <div className="w-8 h-8 rounded-lg bg-primary/20 flex items-center justify-center shrink-0 border border-primary/30 text-primary mt-1">
-                      <BrainCircuit className="h-4 w-4" />
-                    </div>
-                    <div className="px-4 py-3 rounded-2xl rounded-tl-sm bg-white/5 border border-white/10 text-gray-400 text-sm flex items-center gap-1.5">
-                      <div className="w-1.5 h-1.5 bg-primary rounded-full animate-bounce" />
-                      <div className="w-1.5 h-1.5 bg-primary rounded-full animate-bounce [animation-delay:0.15s]" />
-                      <div className="w-1.5 h-1.5 bg-primary rounded-full animate-bounce [animation-delay:0.3s]" />
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Suggested prompts bar */}
-              {displayMessages.length === 0 && !isStreaming && (
-                <div className="px-4 pb-2 flex gap-2 flex-wrap">
-                  {SUGGESTED_PROMPTS.map((p) => (
-                    <button
-                      key={p}
-                      onClick={() => handleSend(p)}
-                      className="text-xs px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-muted-foreground hover:text-white hover:border-primary/40 transition-all"
-                      data-testid={`prompt-chip-${p.slice(0, 10)}`}
-                    >
-                      {p}
-                    </button>
+            <div className="text-center space-y-2">
+              <h2 className="text-xl font-bold text-white">Start a Session</h2>
+              <p className="text-sm text-muted-foreground max-w-xs">
+                Create a new session to chat with your AI tutor. Each session remembers your conversation.
+              </p>
+            </div>
+            <div className="grid grid-cols-2 gap-2 w-full max-w-md">
+              {SUGGESTED_PROMPTS.slice(0, 4).map((prompt) => (
+                <motion.button
+                  key={prompt}
+                  whileHover={{ scale: 1.02, borderColor: "rgba(0,191,255,0.4)" }}
+                  whileTap={{ scale: 0.98 }}
+                  onClick={async () => {
+                    const title = `Session ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+                    createConv.mutate(
+                      { data: { title } },
+                      {
+                        onSuccess: (conv) => {
+                          queryClient.invalidateQueries({ queryKey: getListGeminiConversationsQueryKey() });
+                          setActiveConvId(conv.id);
+                          setLocalMessages([]);
+                          setTimeout(() => handleSend(prompt), 100);
+                        },
+                      }
+                    );
+                  }}
+                  className="text-left px-3 py-2.5 rounded-xl bg-white/5 border border-white/10 text-sm text-muted-foreground hover:text-white transition-all"
+                  data-testid={`suggested-prompt-${prompt.slice(0, 10)}`}
+                >
+                  {prompt}
+                </motion.button>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <>
+            {/* ── Messages ── */}
+            <div ref={scrollRef} className="flex-1 overflow-y-auto p-5 space-y-4">
+              {messages.isLoading && (
+                <div className="space-y-4">
+                  {[1, 2].map((i) => (
+                    <Skeleton key={i} className="h-14 w-2/3 rounded-2xl bg-white/5" />
                   ))}
                 </div>
               )}
 
-              {/* Input */}
-              <div className="p-4 border-t border-white/10 bg-black/20">
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    handleSend();
-                  }}
-                  className="flex gap-2"
+              <AnimatePresence initial={false}>
+                {localMessages.map((msg) => (
+                  <MessageBubble key={msg.id} msg={msg} onCopy={handleCopy} copiedId={copiedId} />
+                ))}
+              </AnimatePresence>
+
+              {/* Streaming bubble */}
+              {showStreaming && (
+                <motion.div
+                  initial={{ opacity: 0, y: 10, x: -10 }}
+                  animate={{ opacity: 1, y: 0, x: 0 }}
+                  className="flex gap-3 justify-start"
                 >
-                  <Button
-                    type="button"
-                    size="icon"
-                    variant="ghost"
-                    onClick={toggleVoice}
-                    className={`h-12 w-12 shrink-0 border ${
-                      isListening
-                        ? "border-red-500/50 bg-red-500/10 text-red-400"
-                        : "border-white/10 text-muted-foreground hover:text-white"
-                    }`}
-                    data-testid="button-voice"
+                  <div className="relative shrink-0 mt-1">
+                    <div className="w-8 h-8 rounded-xl bg-primary/15 border border-primary/30 flex items-center justify-center text-primary">
+                      <BrainCircuit className="h-4 w-4" />
+                    </div>
+                    <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-emerald-400 rounded-full border-2 border-background" />
+                  </div>
+                  <div className="px-4 py-3 rounded-2xl rounded-tl-sm bg-white/5 border border-white/10 text-gray-200 text-sm leading-relaxed max-w-[75%] whitespace-pre-wrap backdrop-blur-sm">
+                    {streamingContent}
+                    <span className="inline-block w-1.5 h-4 bg-primary/70 ml-1 animate-pulse rounded-sm align-middle" />
+                  </div>
+                </motion.div>
+              )}
+
+              {/* Thinking dots */}
+              {showThinking && (
+                <motion.div
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="flex gap-3 justify-start"
+                >
+                  <div className="w-8 h-8 rounded-xl bg-primary/15 border border-primary/30 flex items-center justify-center text-primary shrink-0 mt-1">
+                    <BrainCircuit className="h-4 w-4" />
+                  </div>
+                  <div className="rounded-2xl rounded-tl-sm bg-white/5 border border-white/10 backdrop-blur-sm">
+                    <TypingDots />
+                  </div>
+                </motion.div>
+              )}
+            </div>
+
+            {/* Prompt chips */}
+            {localMessages.length === 0 && !isStreaming && (
+              <div className="px-4 pb-2 flex gap-2 flex-wrap">
+                {SUGGESTED_PROMPTS.map((p) => (
+                  <motion.button
+                    key={p}
+                    whileHover={{ scale: 1.03 }}
+                    whileTap={{ scale: 0.97 }}
+                    onClick={() => handleSend(p)}
+                    className="text-xs px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-muted-foreground hover:text-white hover:border-primary/40 hover:bg-primary/5 transition-all"
+                    data-testid={`prompt-chip-${p.slice(0, 10)}`}
                   >
-                    {isListening ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
-                  </Button>
+                    {p}
+                  </motion.button>
+                ))}
+              </div>
+            )}
+
+            {/* ── Input bar ── */}
+            <div className="p-4 border-t border-white/5 bg-black/20">
+              <form
+                onSubmit={(e) => { e.preventDefault(); handleSend(); }}
+                className="flex gap-2 items-center"
+              >
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.92 }}
+                  onClick={toggleVoice}
+                  className={`h-11 w-11 shrink-0 rounded-xl flex items-center justify-center border transition-all duration-200 ${
+                    isListening
+                      ? "border-red-500/50 bg-red-500/10 text-red-400 shadow-[0_0_12px_rgba(239,68,68,0.3)]"
+                      : "border-white/10 text-muted-foreground hover:text-white hover:border-white/20 hover:bg-white/5"
+                  }`}
+                  data-testid="button-voice"
+                >
+                  {isListening ? <MicOff className="h-4.5 w-4.5" /> : <Mic className="h-4.5 w-4.5" />}
+                </motion.button>
+
+                <div className="flex-1 relative">
                   <Input
                     ref={inputRef}
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
                     placeholder={isListening ? "Listening..." : "Ask your AI tutor anything..."}
-                    className="flex-1 bg-white/5 border-white/10 text-white placeholder:text-gray-500 focus-visible:ring-primary h-12"
+                    className="w-full bg-white/5 border-white/10 text-white placeholder:text-gray-500 h-11 rounded-xl pr-4 focus-visible:ring-1 focus-visible:ring-primary/50 focus-visible:border-primary/40 transition-all"
                     disabled={isStreaming}
                     data-testid="input-chat"
                   />
-                  <Button
-                    type="submit"
-                    size="icon"
-                    className="h-12 w-12 shrink-0 bg-primary text-primary-foreground hover:bg-primary/90"
-                    disabled={!input.trim() || isStreaming}
-                    data-testid="button-send-chat"
-                  >
-                    <Send className="h-5 w-5" />
-                    <span className="sr-only">Send</span>
-                  </Button>
-                </form>
-              </div>
-            </>
-          )}
-        </Card>
+                </div>
+
+                <motion.button
+                  type="submit"
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  disabled={!input.trim() || isStreaming}
+                  className="h-11 w-11 shrink-0 rounded-xl flex items-center justify-center bg-gradient-to-br from-primary to-violet-500 text-white shadow-[0_0_16px_rgba(0,191,255,0.25)] hover:shadow-[0_0_24px_rgba(0,191,255,0.4)] disabled:opacity-40 disabled:shadow-none transition-all duration-200"
+                  data-testid="button-send-chat"
+                >
+                  <Send className="h-4 w-4" />
+                  <span className="sr-only">Send</span>
+                </motion.button>
+              </form>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

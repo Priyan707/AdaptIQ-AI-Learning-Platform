@@ -1,0 +1,109 @@
+Upgrade ONLY the frontend UI of the existing AdaptIQ project into a lightweight futuristic 3D animated design.
+
+IMPORTANT:
+
+* Do NOT rebuild the app
+* Do NOT modify backend logic
+* Do NOT change APIs
+* Keep all existing functionality working
+* Focus ONLY on UI improvements
+* Keep everything lightweight for Replit credits and performance
+
+==================================================
+MAIN GOAL
+=========
+
+Make AdaptIQ look like a futuristic AI startup product using smooth lightweight 3D-style animations.
+
+==================================================
+USE ONLY LIGHTWEIGHT FEATURES
+=============================
+
+Use:
+
+* Tailwind CSS
+* Framer Motion
+
+Avoid heavy Three.js rendering unless absolutely needed.
+
+==================================================
+ADD THESE UI IMPROVEMENTS
+=========================
+
+1. Animated gradient background
+2. Floating glowing circles
+3. Glassmorphism cards
+4. Neon blue-purple AI theme
+5. Smooth hover animations
+6. Floating dashboard cards
+7. Animated sidebar
+8. Modern navbar
+9. Blur effects
+10. Smooth transitions
+
+==================================================
+CHATBOT PAGE
+============
+
+Improve chatbot UI:
+
+* Animated AI chat bubbles
+* Typing animation
+* Glow input box
+* Floating send button
+* AI avatar glow effect
+
+==================================================
+DASHBOARD PAGE
+==============
+
+Improve dashboard:
+
+* Animated analytics cards
+* Floating progress widgets
+* Smooth hover scaling
+* Modern AI dashboard look
+
+==================================================
+REPORT PAGE
+===========
+
+Improve reports:
+
+* Animated progress bars
+* Smooth chart animations
+* AI recommendation cards
+* Glassmorphism analytics UI
+
+==================================================
+ANIMATION STYLE
+===============
+
+Use subtle lightweight animations only:
+
+* Fade in
+* Float effect
+* Hover scale
+* Glow pulse
+* Smooth transitions
+
+==================================================
+IMPORTANT PERFORMANCE RULE
+==========================
+
+Keep UI optimized:
+
+* No heavy 3D rendering
+* No large particle systems
+* No lag
+* Minimal credit usage
+* Fast loading inside Replit
+
+==================================================
+FINAL RESULT
+============
+
+Make AdaptIQ feel like:
+“A premium futuristic AI learning platform”
+
+while remaining lightweight and smooth inside Replit.
